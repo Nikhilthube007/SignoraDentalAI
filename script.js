@@ -5,6 +5,12 @@ const demoModal = document.querySelector('#demo-modal');
 const demoForm = document.querySelector('[data-demo-form]');
 const demoSuccess = document.querySelector('[data-form-success]');
 const demoStatus = document.querySelector('[data-form-status]');
+const demoResultTitle = document.querySelector('[data-result-title]');
+const demoResultBody = document.querySelector('[data-result-body]');
+const submitButton = demoForm.querySelector('[type="submit"]');
+const localPreview = location.protocol === 'file:' ||
+  ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+let submitting = false;
 const heroDemoCta = document.querySelector('[data-hero-demo-cta]');
 
 // Place your Google Apps Script Web App URL here (ends with /exec)
@@ -46,14 +52,11 @@ mobileMenu.querySelectorAll('a').forEach((link) => link.addEventListener('click'
 function openDemoForm(event) {
   event.preventDefault();
   closeMenu();
-  demoStatus.textContent = '';
-  demoSuccess.hidden = true;
-  demoForm.hidden = false;
 
   if (typeof demoModal.showModal === 'function') {
     demoModal.showModal();
     document.body.classList.add('modal-open');
-    demoModal.querySelector('input, select, textarea, button').focus();
+    (demoForm.hidden ? demoResultTitle : demoForm.querySelector('input')).focus();
   } else {
     window.location.href = 'https://docs.google.com/forms/d/e/1FAIpQLSdk1GZJv_VOZ3ka8zGyh6AkQs2Nb2j9AURSbiq2v8atG0_xgQ/viewform?usp=dialog';
   }
@@ -80,70 +83,64 @@ demoModal.addEventListener('click', (event) => {
   if (event.target === demoModal) closeDemoForm();
 });
 
-demoForm.addEventListener('submit', (event) => {
+function showDemoResult(title, message) {
+  demoResultTitle.textContent = title;
+  demoResultBody.textContent = message;
+  demoStatus.textContent = '';
+  demoForm.hidden = true;
+  demoSuccess.hidden = false;
+  demoForm.reset();
+  if (demoModal.open) demoResultTitle.focus();
+}
+
+demoForm.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (submitting || demoForm.hidden) return;
+  if (!demoForm.reportValidity()) return;
 
-  // Validate form fields using browser native validation
-  if (!demoForm.checkValidity()) {
-    demoForm.reportValidity();
+  if (localPreview) {
+    showDemoResult('Local preview complete', 'No request was sent or saved.');
     return;
   }
 
-  demoStatus.textContent = 'Sending your demo request...';
-  demoStatus.style.color = ''; // Reset any error colors
-
-  // Extract form data
-  const formData = new FormData(demoForm);
-  const data = {};
-  const missedCalls = [];
-
-  for (const [key, value] of formData.entries()) {
-    if (key === 'missed_calls') {
-      missedCalls.push(value);
-    } else {
-      data[key] = value;
-    }
-  }
-  // Join checkbox values into a single comma-separated string
-  data.missed_calls = missedCalls.join(', ');
-
-  // If the Web App URL is not set, simulate submission for demo/testing purposes
   if (APPS_SCRIPT_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL') {
-    console.warn('Google Apps Script Web App URL is not configured. Simulating submission.');
-    setTimeout(() => {
-      demoForm.hidden = true;
-      demoSuccess.hidden = false;
-      demoStatus.textContent = '';
-      demoForm.reset();
-    }, 1200);
+    demoStatus.textContent = 'The demo form is not configured. No request was sent.';
     return;
   }
 
-  // Convert data to url-encoded format to prevent CORS preflight OPTIONS blockages
-  const searchParams = new URLSearchParams();
-  for (const key in data) {
-    searchParams.append(key, data[key]);
+  const params = new URLSearchParams();
+  const missedCalls = [];
+  for (const [key, value] of new FormData(demoForm)) {
+    if (key === 'missed_calls') missedCalls.push(value);
+    else params.append(key, value);
   }
+  params.set('missed_calls', missedCalls.join(', '));
 
-  fetch(APPS_SCRIPT_URL, {
-    method: 'POST',
-    body: searchParams,
-    mode: 'no-cors' // Allows sending data securely without CORS issues on Google redirects
-  })
-    .then(() => {
-      demoForm.hidden = true;
-      demoSuccess.hidden = false;
-      demoStatus.textContent = '';
-      demoForm.reset();
-    })
-    .catch((error) => {
-      console.error('Error submitting form:', error);
-      demoStatus.textContent = 'There was an error sending your request. Please try again.';
-      demoStatus.style.color = '#cc785c'; // Highlight error in brand coral color
+  submitting = true;
+  submitButton.disabled = true;
+  demoStatus.textContent = 'Sending your demo request…';
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: params,
+      mode: 'no-cors',
+      signal: controller.signal
     });
+    if (response.type !== 'opaque' && !response.ok) throw new Error('Request failed');
+    showDemoResult(
+      'Delivery not confirmed',
+      'The browser finished sending the request, but this form cannot verify that it reached the clinic demo team.'
+    );
+  } catch {
+    demoStatus.textContent = 'Could not confirm delivery. Your details are still here. Retrying may send a duplicate if the first request reached the team.';
+  } finally {
+    clearTimeout(timeout);
+    submitting = false;
+    submitButton.disabled = false;
+  }
 });
-
-
 
 document.querySelectorAll('.accordion-item button').forEach((button) => {
   button.addEventListener('click', () => {

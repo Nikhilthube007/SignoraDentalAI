@@ -390,7 +390,7 @@
           <a class="button button-light" href="#demo" data-demo-open>Request a Demo <i class="fi fi-rr-arrow-up-right" aria-hidden="true"></i></a>
         </div>
         <div class="cta-trust-note light">
-          Submit your clinic details and we will follow up within 1 business day.
+          Share your practice’s contact details to request a demo. This does not book a meeting.
         </div>
         <svg class="cta-star" viewBox="0 0 32 32" aria-hidden="true">
           <path d="M16 2v28M2 16h28M6.1 6.1l19.8 19.8M25.9 6.1 6.1 25.9"></path>
@@ -406,7 +406,7 @@
     <div class="modal-copy">
       <span class="section-label">Request a demo</span>
       <h2 id="demo-title">Tell us about your practice.</h2>
-      <p>Submit your clinic details and we will follow up within 1 business day.</p>
+      <p>Share your practice’s contact details to request a demo. This does not book a meeting.</p>
     </div>
     <form class="demo-form" data-demo-form novalidate>
       <div class="field-row">
@@ -423,7 +423,7 @@
       </div>
       <div class="field-row">
         <div class="field">
-          <label for="demo-phone">Phone number</label>
+          <label for="demo-phone">Work phone number</label>
           <input id="demo-phone" name="phone" type="tel" autocomplete="tel" required />
           <span class="field-error" aria-live="polite"></span>
         </div>
@@ -533,15 +533,12 @@
         </div>
       </div>
       <button class="button button-primary submit-button" type="submit">Submit demo request <i class="fi fi-rr-arrow-up-right" aria-hidden="true"></i></button>
-      <p class="form-note">Please do not submit patient medical details. Your response is stored securely in your connected Google Sheet.</p>
+      <p class="form-note">Use practice contact details only. Do not enter patient names, health information, or records.</p>
       <p class="form-status" data-form-status aria-live="polite"></p>
     </form>
     <div class="form-success" data-form-success hidden>
-      <div class="success-icon">
-        <i class="fi fi-rr-check" aria-hidden="true"></i>
-      </div>
-      <h3>Request received.</h3>
-      <p>Thanks. We will follow up within 1 business day with next steps for your practice.</p>
+      <h3 data-result-title tabindex="-1"></h3>
+      <p data-result-body></p>
       <button class="button button-outline" type="button" data-demo-close>Close</button>
     </div>
   </dialog>
